@@ -81,7 +81,7 @@ extern inline void RiscvEmulatorIllegalInstruction(RiscvEmulatorState_t *state) 
  * Handles an ECALL.
  */
 extern inline void RiscvEmulatorHandleECALL(RiscvEmulatorState_t *state) {
-#if (RVE_E_ZICSR == 1)
+#if (RVE_E_Zicsr == 1)
     if (state->csr.mtvec.base != 0) {
         return;
     }
