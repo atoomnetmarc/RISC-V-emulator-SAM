@@ -6,6 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 */
 
 #include <stdbool.h>
+#include <stdint.h>
 #include <string.h>
 
 #include <RiscvEmulatorDefine.h>
@@ -18,6 +19,22 @@ SPDX-License-Identifier: Apache-2.0
 #define RiscvEmulatorImplementationSpecific_H_
 
 /**
+ * Copies length bytes from source to destination. An aligned copy of 4 or 2
+ * bytes, such as an instruction fetch, is one access. The Cortex-M0+ faults on
+ * a misaligned access, so memcpy() does the other copies.
+ */
+static inline void copy(void *destination, const void *source, uint8_t length) {
+    uintptr_t misaligned = ((uintptr_t)destination | (uintptr_t)source) & (length - 1);
+    if (length == 4 && misaligned == 0) {
+        *(uint32_t *)destination = *(const uint32_t *)source;
+    } else if (length == 2 && misaligned == 0) {
+        *(uint16_t *)destination = *(const uint16_t *)source;
+    } else {
+        memcpy(destination, source, length);
+    }
+}
+
+/**
  * Loads bytes from RISC-V memory in emulator RAM.
  *
  * @param address The byte address in memory.
@@ -28,12 +45,12 @@ SPDX-License-Identifier: Apache-2.0
 extern inline bool RiscvEmulatorLoad(uint32_t address, void *destination, uint8_t length) {
 
     if (address >= RAM_ORIGIN) {
-        memcpy(destination, &memory[address - RAM_ORIGIN], length);
+        copy(destination, &memory[address - RAM_ORIGIN], length);
         return true;
     }
 
     if (address >= ROM_ORIGIN) {
-        memcpy(destination, &firmware[address - ROM_ORIGIN], length);
+        copy(destination, &firmware[address - ROM_ORIGIN], length);
         return true;
     }
 
@@ -50,7 +67,7 @@ extern inline bool RiscvEmulatorLoad(uint32_t address, void *destination, uint8_
  */
 extern inline bool RiscvEmulatorStore(uint32_t address, const void *source, uint8_t length) {
     if (address >= RAM_ORIGIN) {
-        memcpy(&memory[address - RAM_ORIGIN], source, length);
+        copy(&memory[address - RAM_ORIGIN], source, length);
         return true;
     }
 
